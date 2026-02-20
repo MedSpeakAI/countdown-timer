@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Countdown Timer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0f0f0f;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      text-align: center;
+      width: 100%;
+      max-width: 500px;
+      padding: 2rem;
+    }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 300;
+      margin-bottom: 2rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #888;
+    }
+    .input-group {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+      margin-bottom: 2rem;
+    }
+    .input-group label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .input-group span {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #666;
+    }
+    .input-group input {
+      width: 80px;
+      padding: 0.75rem;
+      font-size: 1.5rem;
+      text-align: center;
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 8px;
+      color: #fff;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .input-group input:focus { border-color: #2F6FED; }
+    .display {
+      font-size: 5rem;
+      font-weight: 200;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.05em;
+      margin: 2rem 0;
+      display: none;
+    }
+    .display.done { color: #ff4444; animation: pulse 0.5s ease-in-out 3; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .progress-bar {
+      width: 100%;
+      height: 4px;
+      background: #1a1a1a;
+      border-radius: 2px;
+      margin-bottom: 2rem;
+      overflow: hidden;
+      display: none;
+    }
+    .progress-bar .fill {
+      height: 100%;
+      background: #2F6FED;
+      border-radius: 2px;
+      transition: width 0.3s linear;
+      width: 100%;
+    }
+    .buttons { display: flex; gap: 0.75rem; justify-content: center; }
+    button {
+      padding: 0.75rem 2rem;
+      font-size: 0.9rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    button:hover { opacity: 0.85; }
+    button:active { transform: scale(0.97); }
+    .btn-start { background: #2F6FED; color: #fff; }
+    .btn-pause { background: #f59e0b; color: #000; display: none; }
+    .btn-reset { background: #333; color: #fff; display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Countdown Timer</h1>
+    <div class="input-group" id="inputs">
+      <label><input type="number" id="hours" min="0" max="99" value="0" placeholder="0"><span>Hours</span></label>
+      <label><input type="number" id="minutes" min="0" max="59" value="5" placeholder="0"><span>Minutes</span></label>
+      <label><input type="number" id="seconds" min="0" max="59" value="0" placeholder="0"><span>Seconds</span></label>
+    </div>
+    <div class="progress-bar" id="progressBar"><div class="fill" id="progressFill"></div></div>
+    <div class="display" id="display">00:00:00</div>
+    <div class="buttons">
+      <button class="btn-start" id="startBtn">Start</button>
+      <button class="btn-pause" id="pauseBtn">Pause</button>
+      <button class="btn-reset" id="resetBtn">Reset</button>
+    </div>
+  </div>
+  <script>
+    const $ = id => document.getElementById(id);
+    let timer = null, remaining = 0, total = 0, paused = false;
+
+    function fmt(s) {
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      return [h, m, sec].map(v => String(v).padStart(2, '0')).join(':');
+    }
+
+    function tick() {
+      if (remaining <= 0) {
+        clearInterval(timer);
+        timer = null;
+        $('display').textContent = '00:00:00';
+        $('display').classList.add('done');
+        $('progressFill').style.width = '0%';
+        $('pauseBtn').style.display = 'none';
+        try { new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdH2Mi42NjYyLi4mIh4WDgYB/f39/f4CBgoSGiIqMjY2NjYyLiYeFg4GAf35+fn5/gIGDhYeJi4yNjY2NjIuJh4WDgYB/fn5+fn+AgYOFh4mLjI2NjY2Mi4mHhYOBgH9+fn5+f4CBg4WHiYuMjY2NjYyLiYeFg4GAf35+fn5/gIGDhYeJi4yNjQ==').play(); } catch(e) {}
+        return;
+      }
+      remaining--;
+      $('display').textContent = fmt(remaining);
+      $('progressFill').style.width = ((remaining / total) * 100) + '%';
+    }
+
+    $('startBtn').addEventListener('click', () => {
+      if (timer && paused) { timer = setInterval(tick, 1000); paused = false; $('pauseBtn').textContent = 'Pause'; return; }
+      const h = parseInt($('hours').value) || 0;
+      const m = parseInt($('minutes').value) || 0;
+      const s = parseInt($('seconds').value) || 0;
+      total = h * 3600 + m * 60 + s;
+      if (total <= 0) return;
+      remaining = total;
+      $('display').textContent = fmt(remaining);
+      $('display').classList.remove('done');
+      $('display').style.display = 'block';
+      $('progressBar').style.display = 'block';
+      $('progressFill').style.width = '100%';
+      $('inputs').style.display = 'none';
+      $('startBtn').style.display = 'none';
+      $('pauseBtn').style.display = 'inline-block';
+      $('resetBtn').style.display = 'inline-block';
+      timer = setInterval(tick, 1000);
+    });
+
+    $('pauseBtn').addEventListener('click', () => {
+      if (paused) {
+        timer = setInterval(tick, 1000);
+        paused = false;
+        $('pauseBtn').textContent = 'Pause';
+      } else {
+        clearInterval(timer);
+        paused = true;
+        $('pauseBtn').textContent = 'Resume';
+      }
+    });
+
+    $('resetBtn').addEventListener('click', () => {
+      clearInterval(timer);
+      timer = null; paused = false; remaining = 0; total = 0;
+      $('display').style.display = 'none';
+      $('display').classList.remove('done');
+      $('progressBar').style.display = 'none';
+      $('inputs').style.display = 'flex';
+      $('startBtn').style.display = 'inline-block';
+      $('pauseBtn').style.display = 'none';
+      $('resetBtn').style.display = 'none';
+      $('pauseBtn').textContent = 'Pause';
+    });
+
+    // Allow Enter to start
+    document.querySelectorAll('input').forEach(el => {
+      el.addEventListener('keydown', e => { if (e.key === 'Enter') $('startBtn').click(); });
+    });
+  </script>
+</body>
+</html>
